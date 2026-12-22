@@ -1,7 +1,7 @@
 {
   "category": "General",
   "changelog": "First release.",
-  "description": "Share a movie, series, season or episode through a password-protected link. Recipients need no Jellyfin account.",
+  "description": "Share a movie, series, season, episode, collection, folder, library or playlist through a password-protected link. Recipients need no Jellyfin account.",
   "guid": "342e21ed-b7a5-416a-96d6-8e8e4b325639",
   "name": "Sharefin",
   "overview": "Password-protected share links, no Jellyfin account needed",

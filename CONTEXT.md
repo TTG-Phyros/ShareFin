@@ -1,12 +1,16 @@
 # ShareFin
 
-Partage d'un film, d'une série, d'une saison ou d'un épisode Jellyfin avec des personnes sans compte, par un lien protégé par mot de passe.
+Partage d'un film, d'une série, d'une saison, d'un épisode ou d'un conteneur Jellyfin avec des personnes sans compte, par un lien protégé par mot de passe.
 
 ## Langage
 
 **Lien de partage** (`ShareLink`) :
 Adresse secrète, protégée par mot de passe, qui donne accès à un seul élément de la bibliothèque et à ce qu'il contient.
 _À éviter_ : partage, share
+
+**Conteneur** (`ShareScope.IsContainer`) :
+Une collection (les sagas en sont), une liste de lecture, un dossier ou une médiathèque. Le partager donne accès à tout ce qu'il contient au moment de la visite, pas au moment de la création du lien.
+_À éviter_ : groupe, ensemble
 
 **Spectateur** (`Viewer`) :
 Un onglet de navigateur qui regarde à travers un lien de partage. Deux onglets derrière la même adresse sont deux spectateurs.

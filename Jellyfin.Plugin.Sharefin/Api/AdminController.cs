@@ -62,7 +62,7 @@ public class AdminController : ControllerBase
         var item = _libraryManager.GetItemById(request.ItemId);
         if (item is null || !ShareScope.IsShareable(item))
         {
-            return BadRequest("Item not found, or not a movie, series, season or episode.");
+            return BadRequest("Item not found, or not a movie, series, season, episode, collection, playlist, folder or library.");
         }
 
         if (!IsValidPassword(request.Password))

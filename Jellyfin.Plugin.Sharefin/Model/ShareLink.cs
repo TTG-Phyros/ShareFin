@@ -21,7 +21,7 @@ public class ShareLink
     /// <summary>Gets or sets the item name at creation time, for display once the item is gone.</summary>
     public string ItemName { get; set; } = string.Empty;
 
-    /// <summary>Gets or sets the item kind (Movie, Series, Season, Episode).</summary>
+    /// <summary>Gets or sets the item kind (Movie, Series, Season, Episode, BoxSet, Playlist, Folder, CollectionFolder).</summary>
     public string ItemType { get; set; } = string.Empty;
 
     /// <summary>Gets the PBKDF2 password hash, see <see cref="SharePassword"/>. Set through <see cref="SetPassword"/>.</summary>

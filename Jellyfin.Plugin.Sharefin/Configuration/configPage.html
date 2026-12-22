@@ -168,7 +168,7 @@
                 </ol>
                 <div class="sfDlgBody">
                     <section data-step="1">
-                        <label class="sfLabel" for="sfSearch">Film, série ou épisode</label>
+                        <label class="sfLabel" for="sfSearch">Film, série, épisode, collection, dossier, médiathèque ou liste de lecture</label>
                         <input id="sfSearch" class="emby-input" type="search" placeholder="Titre" autocomplete="off" />
                         <div id="sfResults" class="sfResults" role="group" aria-label="Résultats"></div>
                         <div id="sfScopeBox" hidden>
@@ -242,7 +242,7 @@
                     { id: 'revoked', label: 'Révoqués', test: function (l) { return l.Status === 'Revoked'; } },
                     { id: 'all', label: 'Tous', test: function () { return true; } }
                 ];
-                var TYPES = { Movie: 'Film', Series: 'Série', Season: 'Saison', Episode: 'Épisode' };
+                var TYPES = { Movie: 'Film', Series: 'Série', Season: 'Saison', Episode: 'Épisode', BoxSet: 'Collection', Playlist: 'Liste de lecture', Folder: 'Dossier', CollectionFolder: 'Médiathèque' };
                 var rtf = new Intl.RelativeTimeFormat('fr', { numeric: 'auto' });
                 var state = { links: [], details: {}, config: {}, filter: 'active', query: '' };
                 var create = {};
@@ -369,6 +369,8 @@
                         case 'Series': return { title: i.Name, sub: 'Série' + (i.ChildCount ? ' · ' + plural(i.ChildCount, 'saison', 'saisons') : '') };
                         case 'Season': return { title: i.SeriesName || i.Name, sub: i.Name + (i.ChildCount ? ' · ' + plural(i.ChildCount, 'épisode', 'épisodes') : '') };
                         case 'Episode': return { title: i.SeriesName || i.Name, sub: 'S' + (i.ParentIndexNumber || 0) + 'E' + (i.IndexNumber || 0) + ' · ' + i.Name };
+                        case 'BoxSet': case 'Playlist': case 'Folder':
+                            return { title: i.Name, sub: TYPES[i.Type] + (i.ChildCount ? ' · ' + plural(i.ChildCount, 'élément', 'éléments') : '') };
                         default: return { title: i.Name, sub: (TYPES[i.Type] || i.Type) + (i.ProductionYear ? ' · ' + i.ProductionYear : '') };
                     }
                 }
@@ -686,7 +688,7 @@
                     if (!shown.length) {
                         list.appendChild(el('div', { class: 'sfEmpty' }, state.links.length
                             ? ['Aucun lien ne correspond à ce filtre.']
-                            : ['Créez votre premier lien pour partager un film, une série, une saison ou un épisode.', el('br'), el('br'),
+                            : ['Créez votre premier lien pour partager un film, une série, une collection, un dossier…', el('br'), el('br'),
                                 el('button', { type: 'button', class: 'raised button-submit emby-button', onclick: openCreate }, ['Nouveau lien'])]));
                         return;
                     }
@@ -822,12 +824,18 @@
                     var term = $('#sfSearch').value.trim();
                     var box = $('#sfResults');
                     if (term.length < 2) { box.textContent = ''; return; }
-                    ApiClient.getItems(ApiClient.getCurrentUserId(), {
-                        SearchTerm: term, IncludeItemTypes: 'Movie,Series,Episode', Recursive: true, Limit: 20, Fields: 'ChildCount,ProductionYear', EnableImageTypes: 'Primary'
-                    }).then(function (result) {
+                    var user = ApiClient.getCurrentUserId();
+                    Promise.all([
+                        ApiClient.getItems(user, {
+                            SearchTerm: term, IncludeItemTypes: 'Movie,Series,Episode,BoxSet,Playlist,Folder', Recursive: true, Limit: 20, Fields: 'ChildCount,ProductionYear', EnableImageTypes: 'Primary'
+                        }),
+                        ApiClient.getUserViews({}, user) // the search never returns the libraries themselves
+                    ]).then(function (results) {
+                        if (term !== $('#sfSearch').value.trim()) { return; }
+                        var items = results[1].Items.filter(function (v) { return v.Type === 'CollectionFolder' && v.Name.toLowerCase().indexOf(term.toLowerCase()) >= 0; }).concat(results[0].Items);
                         box.textContent = '';
-                        if (!result.Items.length) { box.appendChild(el('p', { class: 'sfHint', text: 'Aucun résultat.' })); }
-                        result.Items.forEach(function (i) {
+                        if (!items.length) { box.appendChild(el('p', { class: 'sfHint', text: 'Aucun résultat.' })); }
+                        items.forEach(function (i) {
                             var d = describe(i);
                             box.appendChild(el('button', {
                                 type: 'button', class: 'sfResult', 'data-id': i.Id, 'aria-pressed': String(!!create.item && create.item.Id === i.Id),

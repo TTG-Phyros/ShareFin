@@ -1,9 +1,10 @@
 # Sharefin
 
-Plugin Jellyfin 12.x : partage d'un **film, d'une série, d'une saison ou d'un épisode** par un lien protégé par mot de passe. Le destinataire n'a **besoin d'aucun compte Jellyfin** : le plugin sert sa propre page, son propre lecteur et ses propres endpoints médias.
+Plugin Jellyfin 12.x : partage d'un **film, d'une série, d'une saison, d'un épisode, d'une collection (saga), d'un dossier, d'une médiathèque ou d'une liste de lecture** par un lien protégé par mot de passe. Le destinataire n'a **besoin d'aucun compte Jellyfin** : le plugin sert sa propre page, son propre lecteur et ses propres endpoints médias.
 
 - Lien temporaire (date d'expiration) ou permanent, révocable à tout moment.
 - Une série donne accès à toutes ses saisons et tous ses épisodes ; une saison, à ses épisodes. Rien d'autre.
+- Une collection, une liste de lecture, un dossier ou une médiathèque donne accès à tout ce qu'il contient, **y compris ce qui y sera ajouté plus tard**. Un élément retiré n'est plus accessible. Seules les vidéos sont proposées, pas la musique ni les photos.
 - Le mot de passe est mémorisé dans le navigateur du destinataire, lien par lien, tant que le lien reste valide.
 - Aucun serveur externe, aucun compte Jellyfin créé ou utilisé, aucune clé API exposée.
 
@@ -43,11 +44,11 @@ Dans **Tableau de bord → Extensions → Sharefin**, commencez par ouvrir **Ré
 
 La page est aussi accessible depuis la section **Extensions** du menu latéral du tableau de bord.
 
-**Depuis la bibliothèque** : si le plugin [File Transformation](https://github.com/IAmParadox27/jellyfin-plugin-file-transformation) est installé, un clic droit sur un film, une série, une saison ou un épisode (ou le bouton ⋮) propose **Créer un lien de partage**, pour les administrateurs. Cela ouvre directement la fenêtre de création sur cet élément. Sans File Transformation, cette entrée n'apparaît pas ; le reste fonctionne normalement.
+**Depuis la bibliothèque** : si le plugin [File Transformation](https://github.com/IAmParadox27/jellyfin-plugin-file-transformation) est installé, un clic droit sur un film, une série, une saison, un épisode, une collection, un dossier, une médiathèque ou une liste de lecture (ou le bouton ⋮) propose **Créer un lien de partage**, pour les administrateurs. Cela ouvre directement la fenêtre de création sur cet élément. Sans File Transformation, cette entrée n'apparaît pas ; le reste fonctionne normalement.
 
 **Nouveau lien** ouvre une fenêtre en trois étapes :
 
-1. **Choisir** : rechercher un film, une série ou un épisode ; pour une série, partager toute la série ou une seule saison.
+1. **Choisir** : rechercher un film, une série, un épisode, une collection, un dossier, une médiathèque ou une liste de lecture ; pour une série, partager toute la série ou une seule saison.
 2. **Protéger** : un mot de passe facile à dicter est proposé (trois mots et un nombre, régénérable ou modifiable, 6 caractères minimum), puis l'expiration : 24 h, 7 jours (par défaut), 30 jours, jamais ou une date précise.
 3. **Partager** : un message prêt à envoyer, modifiable, contient le lien, le mot de passe et la date de fin. Copiez-le en entier, ou seulement le lien si vous envoyez le mot de passe par un autre canal. Un QR code du lien (sans le mot de passe) permet aussi de l'ouvrir directement sur un téléphone.
 
@@ -83,7 +84,7 @@ Si un **CSS personnalisé** est défini dans Jellyfin (**Tableau de bord → Gé
 | Brute-force | Par lien et par IP : blocage d'1 min après N échecs, doublé à chaque nouveau blocage jusqu'à 15 min (`429` + `Retry-After`) |
 | Cookie | Un par lien, `HttpOnly`, `Secure`, `SameSite=Lax`, chemin limité à `/Sharefin/s/<token>`. Contenu chiffré et signé (ASP.NET Data Protection) : id du lien, empreinte de version, date d'émission, expiration |
 | Invalidation | L'empreinte change à chaque changement de mot de passe ou révocation : tous les cookies existants deviennent invalides |
-| Vérifications | À **chaque** requête, médias compris : lien existant, non expiré, non révoqué, cookie valide pour l'empreinte courante, élément demandé égal à l'élément partagé ou à l'un de ses descendants (sinon `404`) |
+| Vérifications | À **chaque** requête, médias compris : lien existant, non expiré, non révoqué, cookie valide pour l'empreinte courante, élément demandé égal à l'élément partagé ou contenu dans celui-ci (sinon `404`) |
 | Fuites | Aucun chemin de fichier, aucune clé API, aucun token Jellyfin envoyés au navigateur ; la page a une CSP stricte (script avec nonce ; styles, polices et images en HTTPS externes autorisés seulement si un CSS personnalisé est défini) |
 | Admin | Endpoints `/Sharefin/links` protégés par la policy administrateur de Jellyfin (`RequiresElevation`) |
 
@@ -124,7 +125,7 @@ dotnet test --solution Jellyfin.Plugin.Sharefin.slnx
 node Jellyfin.Plugin.Sharefin.Tests/qr.test.js Jellyfin.Plugin.Sharefin/Configuration/configPage.html
 ```
 
-Ce second test vérifie le générateur de QR code de la page d'administration (vecteurs connus, puis décodage complet des versions 1 à 10). Les tests xUnit v3 couvrent la validation du mot de passe, l'expiration et la révocation, l'invalidation du cookie après changement de mot de passe, le confinement série/saison/épisode, la limitation des tentatives et la persistance.
+Ce second test vérifie le générateur de QR code de la page d'administration (vecteurs connus, puis décodage complet des versions 1 à 10). Les tests xUnit v3 couvrent la validation du mot de passe, l'expiration et la révocation, l'invalidation du cookie après changement de mot de passe, le confinement (série, saison, épisode, collection, dossier, médiathèque, liste de lecture), la limitation des tentatives et la persistance.
 
 ### Intégration continue et publication
 

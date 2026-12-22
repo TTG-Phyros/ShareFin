@@ -4,14 +4,18 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Jellyfin.Data.Enums;
 using Jellyfin.Database.Implementations.Enums;
 using Jellyfin.Plugin.Sharefin.Configuration;
+using Jellyfin.Plugin.Sharefin.Security;
 using MediaBrowser.Controller.Chapters;
 using MediaBrowser.Controller.Dto;
 using MediaBrowser.Controller.Entities;
+using MediaBrowser.Controller.Entities.Movies;
 using MediaBrowser.Controller.Entities.TV;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.MediaSegments;
+using MediaBrowser.Controller.Playlists;
 using MediaBrowser.Controller.Trickplay;
 using MediaBrowser.Model.Dto;
 using MediaBrowser.Model.Entities;
@@ -76,14 +80,15 @@ public sealed class ShareContent
     public bool AllowDownload => _config().AllowDownload;
 
     /// <summary>
-    /// Gets the shared item and, for a series or season, its seasons and their episodes.
+    /// Gets an item and, for a series or season, its seasons and their episodes; for a collection,
+    /// playlist, folder or library, the items right inside it.
     /// </summary>
-    /// <param name="root">The shared item.</param>
-    /// <returns>The content tree.</returns>
-    public static object Describe(BaseItem root)
+    /// <param name="item">The shared item, or one inside it.</param>
+    /// <returns>The content of the item's page.</returns>
+    public object Describe(BaseItem item)
     {
-        ArgumentNullException.ThrowIfNull(root);
-        var seasons = root switch
+        ArgumentNullException.ThrowIfNull(item);
+        var seasons = item switch
         {
             Series series => series.GetSeasons(null!, new DtoOptions(false))
                 .OfType<Season>()
@@ -95,7 +100,9 @@ public sealed class ShareContent
             _ => null,
         };
 
-        return new { Item = ItemDto(root), Seasons = seasons };
+        // shortcut: a library is listed whole, without paging; add it if libraries of several thousand titles load slowly.
+        var items = item is Folder folder && ShareScope.IsContainer(folder) ? ChildrenOf(folder).Select(ItemDto).ToList() : null;
+        return new { Item = ItemDto(item), Seasons = seasons, Items = items };
     }
 
     /// <summary>
@@ -224,6 +231,23 @@ public sealed class ShareContent
         return string.IsNullOrEmpty(path) || !File.Exists(path) ? null : path;
     }
 
+    /// <summary>The videos, series and containers right inside a container, in the order Jellyfin shows them.</summary>
+    /// <param name="folder">The container.</param>
+    /// <returns>Its content, without missing items, alternate versions, music and photos.</returns>
+    internal IEnumerable<BaseItem> ChildrenOf(Folder folder)
+    {
+        var children = folder.Children.Concat(folder.GetLinkedChildren())
+            .DistinctBy(i => i.Id)
+            .Where(i => !i.IsVirtualItem && (i is Video { PrimaryVersionId: null } || (i is not Video && ShareScope.IsShareable(i))));
+        var order = folder switch
+        {
+            Playlist => ItemSortBy.Default,
+            BoxSet set => Enum.TryParse<ItemSortBy>(set.DisplayOrder, out var chosen) ? chosen : ItemSortBy.PremiereDate,
+            _ => ItemSortBy.SortName,
+        };
+        return order == ItemSortBy.Default ? children : _libraryManager.Sort(children, null, [order], SortOrder.Ascending);
+    }
+
     internal static string DownloadName(BaseItem item, string path)
     {
         var name = item is Episode e
@@ -250,6 +274,7 @@ public sealed class ShareContent
         item.OfficialRating,
         item.CommunityRating,
         SeriesName = item is Episode ep ? ep.SeriesName : null,
+        SeriesId = item is Episode { SeriesId: var series } ? series.ToString("N") : null,
         Year = item.ProductionYear,
         Season = item is Episode e ? e.ParentIndexNumber : null,
         Episode = item is Episode ? item.IndexNumber : null,

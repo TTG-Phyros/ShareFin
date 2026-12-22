@@ -159,20 +159,22 @@ public class ShareController : ControllerBase
     }
 
     /// <summary>
-    /// Gets the shared content: the item, and its seasons and episodes for a series or season.
+    /// Gets the shared content: the item, and its seasons and episodes for a series or season,
+    /// or what it holds for a collection, playlist, folder or library.
     /// Counts one access per browser session (not per reload, which would rewrite the store each time)
     /// and, for a permanent link, renews the remembered password.
     /// </summary>
     /// <param name="token">The link token.</param>
-    /// <returns>The content tree.</returns>
+    /// <param name="item">An item inside the shared one, to open its own page; null for the shared item.</param>
+    /// <returns>The content of the item's page.</returns>
     [HttpGet("content")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public ActionResult GetContent([FromRoute] string token)
+    public ActionResult GetContent([FromRoute] string token, [FromQuery] Guid? item = null)
     {
         NoStore();
-        if (!TryAuthorize(token, null, out var access, out var error))
+        if (!TryAuthorize(token, item, out var access, out var error))
         {
             return error;
         }
@@ -193,7 +195,7 @@ public class ShareController : ControllerBase
             IssueCookie(access.Link);
         }
 
-        return Ok(ShareContent.Describe(access.Root));
+        return Ok(_content.Describe(access.Item));
     }
 
     /// <summary>

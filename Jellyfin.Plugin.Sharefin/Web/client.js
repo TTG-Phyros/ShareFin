@@ -2,7 +2,7 @@
 // Injected into the web client's index.html by the File Transformation plugin.
 (function () {
     'use strict';
-    var SHAREABLE = ['Movie', 'Series', 'Season', 'Episode'];
+    var SHAREABLE = ['Movie', 'Series', 'Season', 'Episode', 'BoxSet', 'Playlist', 'Folder', 'CollectionFolder'];
     var target = null;
 
     // Remember which item the next menu is about: a card or list row, or the details page.

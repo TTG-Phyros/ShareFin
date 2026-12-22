@@ -6,8 +6,8 @@ targetAbi: "12.0.0.0"
 framework: "net10.0"
 overview: "Password-protected share links, no Jellyfin account needed"
 description: >
-  Share a movie, series, season or episode through a link protected by a
-  password. Links can expire or be permanent and can be revoked at any time.
+  Share a movie, series, season, episode, collection, folder, library or
+  playlist through a link protected by a password. Links can expire or be permanent and can be revoked at any time.
   Recipients need no Jellyfin account: the plugin serves its own page and player.
 category: "General"
 owner: "Nicolas Audibert"
